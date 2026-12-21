@@ -1088,6 +1088,11 @@ impl TryFrom<crate::message::Message> for Vec<Message> {
                                     crate::message::ToolResultContent::Json { value } => {
                                         Ok(value.to_string())
                                     }
+                                    crate::message::ToolResultContent::ToolReference { .. } => {
+                                        Err(crate::message::MessageError::ConversionError(
+                                            crate::message::TOOL_REFERENCE_UNSUPPORTED.to_owned(),
+                                        ))
+                                    }
                                     crate::message::ToolResultContent::Image(_) => {
                                         Err(crate::message::MessageError::ConversionError(
                                             "Ollama does not support images in tool results".into(),

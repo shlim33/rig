@@ -332,6 +332,11 @@ fn responses_tool_result_output(
                     text: value.to_string(),
                 });
             }
+            message::ToolResultContent::ToolReference { .. } => {
+                return Err(MessageError::ConversionError(
+                    message::TOOL_REFERENCE_UNSUPPORTED.to_owned(),
+                ));
+            }
             message::ToolResultContent::Image(message::Image {
                 data,
                 media_type,

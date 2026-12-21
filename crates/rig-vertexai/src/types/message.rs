@@ -47,6 +47,11 @@ impl TryFrom<RigMessage> for vertexai::model::Content {
                                     ToolResultContent::Json { value } => {
                                         outputs.push(value.clone());
                                     }
+                                    ToolResultContent::ToolReference { .. } => {
+                                        return Err(CompletionError::RequestError(
+                                            rig_core::message::TOOL_REFERENCE_UNSUPPORTED.into(),
+                                        ));
+                                    }
                                     ToolResultContent::Image(image) => {
                                         let display_name = loop {
                                             let candidate =

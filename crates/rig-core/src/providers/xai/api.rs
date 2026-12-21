@@ -258,6 +258,11 @@ impl TryFrom<RigMessage> for Vec<Message> {
                                 .map(|tc| match tc {
                                     ToolResultContent::Text(t) => Ok(t.text),
                                     ToolResultContent::Json { value } => Ok(value.to_string()),
+                                    ToolResultContent::ToolReference { .. } => {
+                                        Err(CompletionError::RequestError(
+                                            crate::message::TOOL_REFERENCE_UNSUPPORTED.into(),
+                                        ))
+                                    }
                                     ToolResultContent::Image(_) => {
                                         Err(CompletionError::RequestError(
                                             "xAI does not support images in tool results".into(),

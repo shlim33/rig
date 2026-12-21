@@ -218,6 +218,11 @@ pub struct ToolResult {
     pub content: OneOrMany<ToolResultContent>,
 }
 
+/// Conversion error text for providers that cannot carry
+/// [`ToolResultContent::ToolReference`] — only Anthropic expands tool references.
+pub const TOOL_REFERENCE_UNSUPPORTED: &str =
+    "tool_reference tool-result content is only supported by the Anthropic provider";
+
 /// Describes one typed item in a tool result.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(tag = "type", rename_all = "lowercase")]
@@ -231,6 +236,16 @@ pub enum ToolResultContent {
         /// The structured value.
         value: serde_json::Value,
     },
+    /// A reference to a tool whose full definition is already in the request's
+    /// `tools` array (Anthropic tool search: the tool is sent with
+    /// `defer_loading: true` and the provider expands the reference into its
+    /// definition server-side). Only the Anthropic provider can send it; other
+    /// providers reject it with a conversion error instead of guessing a text form.
+    #[serde(rename = "tool_reference")]
+    ToolReference {
+        /// Name of the referenced tool, exactly as declared in `tools`.
+        tool_name: String,
+    },
 }
 
 impl ToolResultContent {
@@ -238,7 +253,7 @@ impl ToolResultContent {
     pub fn as_text(&self) -> Option<&str> {
         match self {
             Self::Text(text) => Some(&text.text),
-            Self::Image(_) | Self::Json { .. } => None,
+            Self::Image(_) | Self::Json { .. } | Self::ToolReference { .. } => None,
         }
     }
 
@@ -246,7 +261,7 @@ impl ToolResultContent {
     pub fn as_json(&self) -> Option<&serde_json::Value> {
         match self {
             Self::Json { value } => Some(value),
-            Self::Text(_) | Self::Image(_) => None,
+            Self::Text(_) | Self::Image(_) | Self::ToolReference { .. } => None,
         }
     }
 
@@ -265,6 +280,9 @@ impl ToolResultContent {
             Self::Text(text) => serde_json::from_str(&text.text),
             Self::Image(_) => Err(<serde_json::Error as serde::de::Error>::custom(
                 "cannot decode image tool-result content as JSON",
+            )),
+            Self::ToolReference { .. } => Err(<serde_json::Error as serde::de::Error>::custom(
+                "cannot decode tool_reference tool-result content as JSON",
             )),
         }
     }
@@ -923,6 +941,13 @@ impl ToolResultContent {
     /// Helper constructor for structured JSON tool-result content.
     pub fn json(value: serde_json::Value) -> Self {
         ToolResultContent::Json { value }
+    }
+
+    /// Helper constructor for a `tool_reference` block (see [`ToolResultContent::ToolReference`]).
+    pub fn tool_reference(tool_name: impl Into<String>) -> Self {
+        ToolResultContent::ToolReference {
+            tool_name: tool_name.into(),
+        }
     }
 
     /// Helper constructor to make tool result images from a base64-encoded string.

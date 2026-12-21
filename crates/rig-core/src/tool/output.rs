@@ -29,6 +29,7 @@ impl fmt::Debug for ToolOutput {
                 ToolResultContent::Text(_) => "text",
                 ToolResultContent::Image(_) => "image",
                 ToolResultContent::Json { .. } => "json",
+                ToolResultContent::ToolReference { .. } => "tool_reference",
             })
             .collect::<Vec<_>>();
         formatter
@@ -73,7 +74,8 @@ impl ToolOutput {
             ToolResultContent::Text(text) if text.additional_params.is_none() => Some(&text.text),
             ToolResultContent::Text(_)
             | ToolResultContent::Image(_)
-            | ToolResultContent::Json { .. } => None,
+            | ToolResultContent::Json { .. }
+            | ToolResultContent::ToolReference { .. } => None,
         }
     }
 
@@ -85,7 +87,9 @@ impl ToolOutput {
 
         match self.content.first_ref() {
             ToolResultContent::Json { value } => Some(value),
-            ToolResultContent::Text(_) | ToolResultContent::Image(_) => None,
+            ToolResultContent::Text(_)
+            | ToolResultContent::Image(_)
+            | ToolResultContent::ToolReference { .. } => None,
         }
     }
 

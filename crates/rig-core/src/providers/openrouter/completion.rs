@@ -1045,6 +1045,11 @@ fn user_contents_to_messages(
                     .map(|content| match content {
                         message::ToolResultContent::Text(message::Text { text, .. }) => Ok(text),
                         message::ToolResultContent::Json { value } => Ok(value.to_string()),
+                        message::ToolResultContent::ToolReference { .. } => {
+                            Err(message::MessageError::ConversionError(
+                                message::TOOL_REFERENCE_UNSUPPORTED.to_owned(),
+                            ))
+                        }
                         message::ToolResultContent::Image(_) => {
                             Err(message::MessageError::ConversionError(
                                 "OpenRouter does not support images in tool results".into(),

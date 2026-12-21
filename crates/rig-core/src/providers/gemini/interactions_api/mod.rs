@@ -1796,6 +1796,11 @@ pub mod interactions_api_types {
                 text: value.to_string(),
                 annotations: None,
             }),
+            message::ToolResultContent::ToolReference { .. } => {
+                return Err(message::MessageError::ConversionError(
+                    message::TOOL_REFERENCE_UNSUPPORTED.to_owned(),
+                ));
+            }
             message::ToolResultContent::Image(message::Image {
                 data, media_type, ..
             }) => {

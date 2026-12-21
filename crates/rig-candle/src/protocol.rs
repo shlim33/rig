@@ -175,6 +175,11 @@ fn validate_protocol_inputs(
                                         protocol,
                                     )?,
                                     ToolResultContent::Image(_) => {}
+                                    ToolResultContent::ToolReference { .. } => {
+                                        return Err(CandleError::UnsupportedPromptContent(
+                                            "tool_reference tool results",
+                                        ));
+                                    }
                                 }
                             }
                         }
@@ -690,6 +695,11 @@ fn render_qwen_message(
                                 ToolResultContent::Image(_) => {
                                     return Err(CandleError::UnsupportedPromptContent(
                                         "image tool results",
+                                    ));
+                                }
+                                ToolResultContent::ToolReference { .. } => {
+                                    return Err(CandleError::UnsupportedPromptContent(
+                                        "tool_reference tool results",
                                     ));
                                 }
                             }

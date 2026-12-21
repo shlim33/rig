@@ -608,6 +608,7 @@ impl TryFrom<message::ToolResult> for Message {
             .map(|content| match content {
                 message::ToolResultContent::Text(message::Text { text, .. }) => Ok(ToolResultContent::from(text)),
                 message::ToolResultContent::Json { value } => Ok(ToolResultContent::from(value.to_string())),
+                message::ToolResultContent::ToolReference { .. } => Err(message::MessageError::ConversionError(message::TOOL_REFERENCE_UNSUPPORTED.to_owned())),
                 message::ToolResultContent::Image(_) => Err(message::MessageError::ConversionError(
                     "OpenAI Chat Completions does not support images in tool results. Tool results must be text."
                         .into(),
@@ -2054,6 +2055,23 @@ mod tests {
     use crate::telemetry::ProviderResponseExt;
     use crate::test_utils::MockCompletionModel;
     use std::collections::HashMap;
+
+    /// Only Anthropic expands `tool_reference`; Chat Completions must refuse it rather than
+    /// send a guessed text form the model cannot resolve.
+    #[test]
+    fn tool_reference_tool_result_is_rejected_not_flattened() {
+        let result = message::ToolResult {
+            id: "call_1".into(),
+            call_id: None,
+            content: OneOrMany::one(message::ToolResultContent::tool_reference("get_weather")),
+        };
+        let err = Message::try_from(result).expect_err("openai cannot carry tool_reference");
+        assert!(
+            err.to_string()
+                .contains(message::TOOL_REFERENCE_UNSUPPORTED),
+            "{err}"
+        );
+    }
 
     fn test_document(id: &str, text: &str) -> crate::completion::Document {
         crate::completion::Document {

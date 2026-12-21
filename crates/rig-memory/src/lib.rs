@@ -373,6 +373,9 @@ impl HeuristicTokenCounter {
                         self.bytes_to_tokens(value.to_string().len())
                     }
                     rig_core::message::ToolResultContent::Image(_) => self.per_attachment_tokens,
+                    rig_core::message::ToolResultContent::ToolReference { tool_name } => {
+                        self.bytes_to_tokens(tool_name.len())
+                    }
                 })
                 .sum(),
             UserContent::Image(_)

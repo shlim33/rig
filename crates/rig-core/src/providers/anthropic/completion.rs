@@ -929,8 +929,20 @@ fn anthropic_document_additional_params(
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ToolResultContent {
-    Text { text: String },
-    Image { source: ImageSource },
+    Text {
+        text: String,
+    },
+    Image {
+        source: ImageSource,
+    },
+    /// `{"type": "tool_reference", "tool_name": ...}` — names a tool from the request's
+    /// `tools` array (normally sent with `defer_loading: true`); the API expands it into the
+    /// tool's full definition. Text must not share a `tool_result` with these blocks — put it
+    /// in a sibling text block of the same user turn instead.
+    /// <https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool#custom-tool-search-implementation>
+    ToolReference {
+        tool_name: String,
+    },
 }
 
 impl FromStr for ToolResultContent {
@@ -1235,6 +1247,9 @@ impl TryFrom<message::Message> for Message {
                                     text: value.to_string(),
                                 })
                             }
+                            message::ToolResultContent::ToolReference { tool_name } => {
+                                Ok(ToolResultContent::ToolReference { tool_name })
+                            }
                             message::ToolResultContent::Image(image) => {
                                 let DocumentSourceKind::Base64(data) = image.data else {
                                     return Err(MessageError::ConversionError(
@@ -1463,6 +1478,9 @@ impl From<ToolResultContent> for message::ToolResultContent {
                 }
                 ImageSource::Url { url } => message::ToolResultContent::image_url(url, None, None),
             },
+            ToolResultContent::ToolReference { tool_name } => {
+                message::ToolResultContent::tool_reference(tool_name)
+            }
         }
     }
 }
@@ -5545,6 +5563,40 @@ mod tests {
         assert_eq!(image_content["source"]["type"], "base64");
         assert_eq!(image_content["source"]["media_type"], "image/png");
         assert_eq!(image_content["source"]["data"], "iVBORw0KGgo...");
+    }
+
+    /// A generic `tool_reference` tool-result item becomes the documented Anthropic block
+    /// `{"type": "tool_reference", "tool_name": ...}` inside `tool_result.content`, and reads
+    /// back to the same generic item.
+    #[test]
+    fn tool_reference_tool_result_content_serializes_and_round_trips() {
+        let generic = message::Message::User {
+            content: OneOrMany::one(message::UserContent::tool_result(
+                "toolu_search",
+                OneOrMany::many(vec![
+                    message::ToolResultContent::tool_reference("get_weather"),
+                    message::ToolResultContent::tool_reference("mcp__x__fetch"),
+                ])
+                .unwrap(),
+            )),
+        };
+        let wire = Message::try_from(generic.clone()).expect("anthropic carries tool_reference");
+        assert_eq!(
+            serde_json::to_value(&wire).unwrap(),
+            json!({
+                "role": "user",
+                "content": [{
+                    "type": "tool_result",
+                    "tool_use_id": "toolu_search",
+                    "content": [
+                        {"type": "tool_reference", "tool_name": "get_weather"},
+                        {"type": "tool_reference", "tool_name": "mcp__x__fetch"}
+                    ]
+                }]
+            })
+        );
+        let back = message::Message::try_from(wire).expect("reads back");
+        assert_eq!(back, generic);
     }
 
     // -------------------------------------------------------------------

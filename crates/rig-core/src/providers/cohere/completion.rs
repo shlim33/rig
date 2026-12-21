@@ -394,6 +394,11 @@ impl TryFrom<message::Message> for Vec<Message> {
                                     text: value.to_string(),
                                 })
                             }
+                            message::ToolResultContent::ToolReference { .. } => {
+                                Err(message::MessageError::ConversionError(
+                                    message::TOOL_REFERENCE_UNSUPPORTED.to_owned(),
+                                ))
+                            }
                             message::ToolResultContent::Image(_) => {
                                 Err(message::MessageError::ConversionError(
                                     "Only text tool result content is supported by Cohere"

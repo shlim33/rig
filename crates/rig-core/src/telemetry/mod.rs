@@ -598,6 +598,10 @@ fn tool_result_response(result: &ToolResult) -> serde_json::Value {
         .filter_map(|content| match content {
             ToolResultContent::Text(text) => Some(serde_json::Value::String(text.text.clone())),
             ToolResultContent::Json { value } => Some(value.clone()),
+            ToolResultContent::ToolReference { tool_name } => Some(serde_json::json!({
+                "type": "tool_reference",
+                "tool_name": tool_name,
+            })),
             ToolResultContent::Image(image) => {
                 image_part(image).and_then(|part| serde_json::to_value(part).ok())
             }
