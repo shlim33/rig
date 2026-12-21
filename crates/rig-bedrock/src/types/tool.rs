@@ -33,6 +33,9 @@ impl TryFrom<RigToolResultContent> for aws_bedrock::ToolResultContentBlock {
                 let document: AwsDocument = value.into();
                 Ok(aws_bedrock::ToolResultContentBlock::Json(document.0))
             }
+            ToolResultContent::ToolReference { .. } => Err(CompletionError::RequestError(
+                rig_core::message::TOOL_REFERENCE_UNSUPPORTED.into(),
+            )),
         }
     }
 }

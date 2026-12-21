@@ -166,6 +166,9 @@ async fn streaming_history_preserves_hybrid_tool_result_image_parts() {
                     "tool result JSON should preserve the structured response payload"
                 );
             }
+            ToolResultContent::ToolReference { tool_name } => {
+                panic!("gemini tool results never carry tool_reference ({tool_name})");
+            }
         }
     }
 

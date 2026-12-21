@@ -280,7 +280,7 @@ pub(crate) fn user_content_tool_result_texts(content: &UserContent) -> Vec<Strin
         .filter_map(|item| match item {
             ToolResultContent::Text(text) => Some(text.text.clone()),
             ToolResultContent::Json { value } => Some(value.to_string()),
-            ToolResultContent::Image(_) => None,
+            ToolResultContent::Image(_) | ToolResultContent::ToolReference { .. } => None,
         })
         .collect()
 }

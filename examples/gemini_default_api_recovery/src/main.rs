@@ -282,6 +282,9 @@ async fn consume_workspace_like_stream(
                     ToolResultContent::Image(_) => {
                         return Err("JS Runtime returned an unexpected image".to_string());
                     }
+                    ToolResultContent::ToolReference { .. } => {
+                        return Err("JS Runtime returned an unexpected tool_reference".to_string());
+                    }
                 };
                 observation.tool_results.push(value.to_string());
                 let result: ExecutorResponse =

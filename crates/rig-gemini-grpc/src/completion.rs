@@ -263,6 +263,9 @@ fn rig_user_content_to_grpc_part(
                     message::ToolResultContent::Image(_) => Err(CompletionError::RequestError(
                         "Gemini gRPC does not support images in tool results".into(),
                     )),
+                    message::ToolResultContent::ToolReference { .. } => Err(
+                        CompletionError::RequestError(message::TOOL_REFERENCE_UNSUPPORTED.into()),
+                    ),
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             let result_value = if values.len() == 1 {

@@ -856,6 +856,11 @@ pub mod gemini_api_types {
                             message::ToolResultContent::Json { value } => {
                                 response_values.push(value.clone());
                             }
+                            message::ToolResultContent::ToolReference { .. } => {
+                                return Err(message::MessageError::ConversionError(
+                                    message::TOOL_REFERENCE_UNSUPPORTED.to_owned(),
+                                ));
+                            }
                             message::ToolResultContent::Image(image) => {
                                 let part = match &image.data {
                                     DocumentSourceKind::Base64(b64) => {
